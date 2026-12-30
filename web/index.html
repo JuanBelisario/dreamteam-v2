@@ -78,6 +78,14 @@ header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
 #upcomingList .task-row{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:8px;padding:6px 0}
 #upcomingList .task-check{display:grid;place-items:center;width:44px;height:44px}
 #upcomingList .task-check input{width:21px;height:21px;accent-color:#163f34;margin:0}
+
+#upcoming .task-actions,#tasks .task-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+#upcoming .task-actions button,#tasks .task-actions button{min-height:44px}
+#taskDialog{width:min(480px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+#taskDialog::backdrop{background:#102a22a6}
+#taskDialog h2{margin-top:0}
+#showCompleted[aria-pressed=true]{background:#deebdf;color:#173f35}
+@media print{#taskDialog{display:none!important}}
 </style>
 <header><div id="brandGroup"><button id="modulesTab" type="button" hidden aria-label="Abrir menú" aria-expanded="false" aria-controls="modulesMenu"><span id="menuIcon" aria-hidden="true"><i></i><i></i><i></i></span></button><span>◒ DreamTeam</span></div><details id="tools" hidden><summary aria-label="Mi cuenta"><span id="identity">Mi cuenta</span></summary><div id="account"><button id="key" hidden>Configurar llave de acceso</button><button id="reload">Actualizar</button><button id="exit">Salir</button></div></details><nav id="modulesMenu" hidden aria-label="Navegación principal"><button id="homeTab" type="button">Inicio</button><button id="expensesTab" type="button">Gastos</button><button id="reviewBtn" type="button">Revisión mensual</button><button id="savingsTab" type="button">Patrimonio y ahorro</button><button id="tasksTab" type="button">Pendientes</button></nav></header>
 <section id="login"><small>ACCESO PERSONAL</small><h1>Qué bueno verte</h1>
@@ -88,7 +96,7 @@ header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
 
 <div id="house" hidden>
 <nav id="financeFilters"><input aria-label="Mes" id="month" type=month><button id="ars">ARS</button><button id="usd">USD</button></nav>
-<main id="home"></main><section id="upcoming"><h3>Próximos pendientes</h3><div id="upcomingList"></div><p id="upcomingStatus" role="status" hidden></p><button type="button" id="openTasks">Ver pendientes</button></section><p id="status" role=status></p><button id="restoreExpense" hidden>Deshacer eliminación</button>
+<main id="home"></main><section id="upcoming"><h3>Próximos pendientes</h3><div id="upcomingList"></div><p id="upcomingStatus" role="status" hidden></p><div class="task-actions"><button class="primary" type="button" id="newTaskHome">＋ Agregar pendiente</button><button type="button" id="openTasks">Ver pendientes</button></div></section><p id="status" role=status></p><button id="restoreExpense" hidden>Deshacer eliminación</button>
 <div id="review" hidden><footer><button id="back">Volver</button><button id="copy">Copiar para GPT</button><button onclick="window.print()">Imprimir / PDF</button></footer><section style="margin-top:16px"><h2 id="rateTitle"></h2><form id="rateForm"><label>ARS por 1 USD<input id="monthlyRate" inputmode="decimal" required placeholder="Ej. 1.500,50"></label><button class="primary" id="rateSave">Guardar TC</button><small id="rateInfo" role="status"></small></form></section></div><div id="report"></div><section id="savings" hidden aria-labelledby="savingsHeading">
 <h2 id="savingsHeading">Patrimonio y ahorro</h2>
 <label for="savingsMonth">Mes del registro</label><input type="month" id="savingsMonth" required>
@@ -111,7 +119,7 @@ header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
 <button class="primary" id="saveAccounts">Guardar saldos</button><button type="button" id="cancelAccounts">Cancelar</button><p id="accountsStatus" role="status"></p></form></dialog>
 <h3>Evolución mensual · USD</h3>
 <table><thead><tr><th>Mes</th><th>Proyectado</th><th>Real</th></tr></thead><tbody id="savingsRows"></tbody></table>
-</section><section id="tasks" hidden><h2>Pendientes</h2><form id="taskEditor"><label>Qué hay que hacer<input id="taskTitle" maxlength="100" required placeholder="Ej. Pedir turno"></label><div class="task-fields"><label>Responsable<select id="taskAssignee"><option value="shared">Compartido</option><option value="a">Juan</option><option value="b">Mailu</option></select></label><label>Fecha opcional<input type="date" id="taskDue"></label><label>Hora opcional<input type="time" id="taskTime"></label></div><button class="primary" id="addTask">Agregar pendiente</button><button type="button" id="cancelTask" hidden>Cancelar edición</button><button type="button" id="deleteTask" hidden>Eliminar pendiente</button></form><p id="tasksStatus" role="status"></p><div id="taskList"></div></section>
+</section><section id="tasks" hidden><h2>Pendientes</h2><div class="task-actions"><button type="button" id="newTaskModule" class="primary">＋ Agregar pendiente</button><button type="button" id="showCompleted" aria-pressed="false">Ver completados</button></div><p id="tasksStatus" role="status"></p><div id="taskList"></div></section><dialog id="taskDialog" aria-labelledby="taskDialogTitle"><h2 id="taskDialogTitle">Agregar pendiente</h2><form id="taskEditor"><label>Qué hay que hacer<input id="taskTitle" maxlength="100" required placeholder="Ej. Pedir turno"></label><div class="task-fields"><label>Responsable<select id="taskAssignee"><option value="shared">Compartido</option><option value="a">Juan</option><option value="b">Mailu</option></select></label><label>Fecha opcional<input type="date" id="taskDue"></label><label>Hora opcional<input type="time" id="taskTime"></label></div><button class="primary" id="addTask">Agregar pendiente</button><button type="button" id="cancelTask">Cancelar</button><button type="button" id="deleteTask" hidden>Eliminar pendiente</button></form><p id="taskDialogStatus" role="status"></p></dialog>
 
 </div>
 <dialog id="payDialog"><form id="payForm"><b>Registrar transferencia realizada</b><span id="direction"></span><label>Importe total o parcial<input id="payment" required inputmode="decimal"></label><small>Se registra con fecha de hoy. No mueve dinero ni suma gastos.</small><button class="primary">Registrar pago</button><button type=button id="cancelPay">Cancelar</button></form></dialog>
@@ -540,10 +548,13 @@ $('accountForm').onsubmit=async e=>{
  finally{$('saveAccounts').disabled=false}
 }
 const taskAssignees={shared:'Compartido',a:'Juan',b:'Mailu'}
-let taskBeingEdited=null
+let taskBeingEdited=null, includeCompleted=false
 function renderTasks(){
  const pending=tasks.filter(task=>!task.done)
- for(const [id,items] of [['upcomingList',pending.slice(0,3)],['taskList',[...pending,...tasks.filter(task=>task.done)]]]){
+ const completed=tasks.filter(task=>task.done)
+ $('showCompleted').textContent=includeCompleted?'Ocultar completados':'Ver completados ('+completed.length+')'
+ $('showCompleted').setAttribute('aria-pressed',String(includeCompleted))
+ for(const [id,items] of [['upcomingList',pending.slice(0,3)],['taskList',includeCompleted?[...pending,...completed]:pending]]){
   const root=$(id)
   root.replaceChildren()
   if(!items.length){root.textContent='Sin pendientes cargados.';continue}
@@ -597,10 +608,12 @@ function editTask(task){
  $('taskTime').value=task?.due_time?.slice(0,5)??''
  $('taskAssignee').value=task?.assignee??'shared'
  $('addTask').textContent=task?'Guardar cambios':'Agregar pendiente'
- $('cancelTask').hidden=!task
+ $('taskDialogTitle').textContent=task?'Editar pendiente':'Agregar pendiente'
+ $('taskDialogStatus').textContent=''
  $('deleteTask').hidden=!task
  $('tasksStatus').textContent=''
- if(task)$('taskTitle').focus()
+ if(!$('taskDialog').open)$('taskDialog').showModal()
+ $('taskTitle').focus()
 }
 async function changeTask(previous,changes,remove=false){
  const task={...previous,...changes}
@@ -611,11 +624,19 @@ async function changeTask(previous,changes,remove=false){
  $('tasksStatus').textContent=error?'No se guardó el cambio. Se actualizó la lista para que puedas reintentar.':''
  $('upcomingStatus').hidden=!error
  $('upcomingStatus').textContent=error?'No se pudo actualizar el pendiente. Revisá la lista y reintentá.':''
- if(!error&&taskBeingEdited?.id===task.id)editTask(null)
+ if(error&&$('taskDialog').open)$('taskDialogStatus').textContent='El cambio no se guardó. Cerrá y volvé a abrir el pendiente para reintentar.'
+ if(!error&&taskBeingEdited?.id===task.id)$('taskDialog').close()
  await loadTasks()
  return !error
 }
-$('cancelTask').onclick=()=>editTask(null)
+$('cancelTask').onclick=()=>$('taskDialog').close()
+$('taskDialog').addEventListener('close',()=>{taskBeingEdited=null})
+$('newTaskHome').onclick=()=>editTask(null)
+$('newTaskModule').onclick=()=>editTask(null)
+$('showCompleted').onclick=()=>{
+ includeCompleted=!includeCompleted
+ renderTasks()
+}
 $('deleteTask').onclick=async()=>{
  const task=taskBeingEdited
  if(!task||!window.confirm('¿Eliminar este pendiente?'))return
@@ -639,8 +660,14 @@ $('taskEditor').onsubmit=async e=>{
  try{
   if(taskBeingEdited){await changeTask(taskBeingEdited,input);return}
   const {error}=await db.from('household_tasks').insert({household_id:household.id,...input})
-  $('tasksStatus').textContent=error?'No se pudo guardar el pendiente.':''
-  if(!error){editTask(null);await loadTasks()}
+  $('taskDialogStatus').textContent=error?'No se pudo guardar el pendiente.':''
+  if(!error){
+   $('taskDialog').close()
+   const feedback=showingTasks?$('tasksStatus'):$('upcomingStatus')
+   feedback.hidden=false
+   feedback.textContent='Pendiente agregado.'
+   await loadTasks()
+  }
  }finally{$('addTask').disabled=false}
 }
 function setModules(open){
