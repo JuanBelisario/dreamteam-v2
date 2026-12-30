@@ -68,6 +68,16 @@ header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
 .task-description small,#upcomingList small{display:block;color:#4b6258}
 #taskList .done .task-description strong{text-decoration:line-through}
 #deleteTask{color:#973c30}
+
+#modulesMenu:not([hidden]){display:grid;gap:4px;background:#fff;border:1px solid #d3ded4;box-shadow:0 14px 38px #12352d38;isolation:isolate;opacity:1}
+#modulesMenu button{margin:0;border-color:transparent}
+#modulesMenu button:hover{background:#eef3ed}
+#modulesMenu button[aria-current=page]{background:#deebdf}
+#taskEditor .task-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:430px){#taskEditor .task-fields{grid-template-columns:repeat(2,minmax(0,1fr))}#taskEditor .task-fields label:first-child{grid-column:1/-1}}
+#upcomingList .task-row{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:8px;padding:6px 0}
+#upcomingList .task-check{display:grid;place-items:center;width:44px;height:44px}
+#upcomingList .task-check input{width:21px;height:21px;accent-color:#163f34;margin:0}
 </style>
 <header><div id="brandGroup"><button id="modulesTab" type="button" hidden aria-label="Abrir menú" aria-expanded="false" aria-controls="modulesMenu"><span id="menuIcon" aria-hidden="true"><i></i><i></i><i></i></span></button><span>◒ DreamTeam</span></div><details id="tools" hidden><summary aria-label="Mi cuenta"><span id="identity">Mi cuenta</span></summary><div id="account"><button id="key" hidden>Configurar llave de acceso</button><button id="reload">Actualizar</button><button id="exit">Salir</button></div></details><nav id="modulesMenu" hidden aria-label="Navegación principal"><button id="homeTab" type="button">Inicio</button><button id="expensesTab" type="button">Gastos</button><button id="reviewBtn" type="button">Revisión mensual</button><button id="savingsTab" type="button">Patrimonio y ahorro</button><button id="tasksTab" type="button">Pendientes</button></nav></header>
 <section id="login"><small>ACCESO PERSONAL</small><h1>Qué bueno verte</h1>
@@ -78,7 +88,7 @@ header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
 
 <div id="house" hidden>
 <nav id="financeFilters"><input aria-label="Mes" id="month" type=month><button id="ars">ARS</button><button id="usd">USD</button></nav>
-<main id="home"></main><section id="upcoming"><h3>Próximos pendientes</h3><div id="upcomingList"></div><button type="button" id="openTasks">Ver pendientes</button></section><p id="status" role=status></p><button id="restoreExpense" hidden>Deshacer eliminación</button>
+<main id="home"></main><section id="upcoming"><h3>Próximos pendientes</h3><div id="upcomingList"></div><p id="upcomingStatus" role="status" hidden></p><button type="button" id="openTasks">Ver pendientes</button></section><p id="status" role=status></p><button id="restoreExpense" hidden>Deshacer eliminación</button>
 <div id="review" hidden><footer><button id="back">Volver</button><button id="copy">Copiar para GPT</button><button onclick="window.print()">Imprimir / PDF</button></footer><section style="margin-top:16px"><h2 id="rateTitle"></h2><form id="rateForm"><label>ARS por 1 USD<input id="monthlyRate" inputmode="decimal" required placeholder="Ej. 1.500,50"></label><button class="primary" id="rateSave">Guardar TC</button><small id="rateInfo" role="status"></small></form></section></div><div id="report"></div><section id="savings" hidden aria-labelledby="savingsHeading">
 <h2 id="savingsHeading">Patrimonio y ahorro</h2>
 <label for="savingsMonth">Mes del registro</label><input type="month" id="savingsMonth" required>
@@ -101,7 +111,7 @@ header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
 <button class="primary" id="saveAccounts">Guardar saldos</button><button type="button" id="cancelAccounts">Cancelar</button><p id="accountsStatus" role="status"></p></form></dialog>
 <h3>Evolución mensual · USD</h3>
 <table><thead><tr><th>Mes</th><th>Proyectado</th><th>Real</th></tr></thead><tbody id="savingsRows"></tbody></table>
-</section><section id="tasks" hidden><h2>Pendientes</h2><form id="taskEditor"><label>Qué hay que hacer<input id="taskTitle" maxlength="100" required placeholder="Ej. Pedir turno"></label><div class="task-fields"><label>Responsable<select id="taskAssignee"><option value="shared">Compartido</option><option value="a">Juan</option><option value="b">Mailu</option></select></label><label>Fecha opcional<input type="date" id="taskDue"></label></div><button class="primary" id="addTask">Agregar pendiente</button><button type="button" id="cancelTask" hidden>Cancelar edición</button><button type="button" id="deleteTask" hidden>Eliminar pendiente</button></form><p id="tasksStatus" role="status"></p><div id="taskList"></div></section>
+</section><section id="tasks" hidden><h2>Pendientes</h2><form id="taskEditor"><label>Qué hay que hacer<input id="taskTitle" maxlength="100" required placeholder="Ej. Pedir turno"></label><div class="task-fields"><label>Responsable<select id="taskAssignee"><option value="shared">Compartido</option><option value="a">Juan</option><option value="b">Mailu</option></select></label><label>Fecha opcional<input type="date" id="taskDue"></label><label>Hora opcional<input type="time" id="taskTime"></label></div><button class="primary" id="addTask">Agregar pendiente</button><button type="button" id="cancelTask" hidden>Cancelar edición</button><button type="button" id="deleteTask" hidden>Eliminar pendiente</button></form><p id="tasksStatus" role="status"></p><div id="taskList"></div></section>
 
 </div>
 <dialog id="payDialog"><form id="payForm"><b>Registrar transferencia realizada</b><span id="direction"></span><label>Importe total o parcial<input id="payment" required inputmode="decimal"></label><small>Se registra con fecha de hoy. No mueve dinero ni suma gastos.</small><button class="primary">Registrar pago</button><button type=button id="cancelPay">Cancelar</button></form></dialog>
@@ -544,14 +554,8 @@ function renderTasks(){
    title.textContent=task.title
    const detail=document.createElement('small')
    const date=task.due_on?new Date(task.due_on+'T12:00:00').toLocaleDateString('es-AR',{day:'numeric',month:'short'}):''
-   detail.textContent=taskAssignees[task.assignee]+(date?' · '+date:'')
+   detail.textContent=[taskAssignees[task.assignee],date,task.due_time?.slice(0,5)].filter(Boolean).join(' · ')
    description.append(title,detail)
-   if(id==='upcomingList'){
-    const item=document.createElement('p')
-    item.append(title,detail)
-    root.append(item)
-    continue
-   }
    const item=document.createElement('div')
    item.className='task-row'+(task.done?' done':'')
    const checkLabel=document.createElement('label')
@@ -565,17 +569,19 @@ function renderTasks(){
     if(!await changeTask(task,{done:check.checked})){check.checked=task.done;check.disabled=false}
    }
    checkLabel.append(check)
+   item.append(checkLabel,description)
+   if(id==='upcomingList'){root.append(item);continue}
    const edit=document.createElement('button')
    edit.type='button';edit.className='task-edit';edit.textContent='Editar'
    edit.setAttribute('aria-label','Editar '+task.title)
    edit.onclick=()=>editTask(task)
-   item.append(checkLabel,description,edit)
+   item.append(edit)
    root.append(item)
   }
  }
 }
 async function loadTasks(){
- const {data,error}=await db.from('household_tasks').select('id,title,due_on,done,assignee,revision').eq('household_id',household.id).order('due_on',{nullsFirst:false}).order('created_at')
+ const {data,error}=await db.from('household_tasks').select('id,title,due_on,due_time,done,assignee,revision').eq('household_id',household.id).order('due_on',{nullsFirst:false}).order('due_time',{nullsFirst:false}).order('created_at')
  if(error){$('tasksStatus').textContent='No se pudieron cargar los pendientes.';$('upcomingList').textContent='No se pudieron cargar los pendientes.';return}
  tasks=data
  if(taskBeingEdited&&tasks.some(task=>task.id===taskBeingEdited.id&&task.revision!==taskBeingEdited.revision)){
@@ -587,6 +593,8 @@ function editTask(task){
  taskBeingEdited=task
  $('taskTitle').value=task?.title??''
  $('taskDue').value=task?.due_on??''
+ $('taskDue').setCustomValidity('')
+ $('taskTime').value=task?.due_time?.slice(0,5)??''
  $('taskAssignee').value=task?.assignee??'shared'
  $('addTask').textContent=task?'Guardar cambios':'Agregar pendiente'
  $('cancelTask').hidden=!task
@@ -596,11 +604,13 @@ function editTask(task){
 }
 async function changeTask(previous,changes,remove=false){
  const task={...previous,...changes}
- const {error}=await db.rpc('change_household_task',{
-  tid:previous.id,expected:previous.revision,task_title:task.title,task_due:task.due_on,
+ const {error}=await db.rpc('change_household_task_with_time',{
+  tid:previous.id,expected:previous.revision,task_title:task.title,task_due:task.due_on,task_time:task.due_time??null,
   task_assignee:task.assignee,completed:task.done,remove_task:remove
  })
  $('tasksStatus').textContent=error?'No se guardó el cambio. Se actualizó la lista para que puedas reintentar.':''
+ $('upcomingStatus').hidden=!error
+ $('upcomingStatus').textContent=error?'No se pudo actualizar el pendiente. Revisá la lista y reintentá.':''
  if(!error&&taskBeingEdited?.id===task.id)editTask(null)
  await loadTasks()
  return !error
@@ -612,11 +622,19 @@ $('deleteTask').onclick=async()=>{
  $('deleteTask').disabled=true
  try{await changeTask(task,{},true)}finally{$('deleteTask').disabled=false}
 }
+$('taskDue').oninput=$('taskTime').oninput=()=>$('taskDue').setCustomValidity('')
 $('taskEditor').onsubmit=async e=>{
  e.preventDefault()
  const title=$('taskTitle').value.trim()
  if(!title)return
- const input={title,due_on:$('taskDue').value||null,assignee:$('taskAssignee').value}
+ const due_on=$('taskDue').value||null
+ const due_time=$('taskTime').value||null
+ if(due_time&&!due_on){
+  $('taskDue').setCustomValidity('Elegí la fecha para guardar la hora.')
+  $('taskDue').reportValidity()
+  return
+ }
+ const input={title,due_on,due_time,assignee:$('taskAssignee').value}
  $('addTask').disabled=true
  try{
   if(taskBeingEdited){await changeTask(taskBeingEdited,input);return}
