@@ -1,7 +1,21 @@
 <!doctype html><html lang="es"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>DreamTeam · Gastos</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:850px;padding:20px 16px 80px;background:#f6f6ef;color:#163f38;font:16px system-ui}header,nav,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}header{font-size:21px;font-weight:800;letter-spacing:-1px}small,label{font-size:13px;font-weight:550;letter-spacing:0}button,input,select{font:inherit;border:1px solid #d9dfd6;border-radius:13px;padding:12px;background:white;color:inherit;min-width:0;max-width:100%}button{cursor:pointer;font-weight:650}button:hover{border-color:#538476}button:focus-visible{outline:3px solid #fa996c}.primary,[aria-pressed=true]{background:#163f38;color:white;border-color:#163f38}nav{margin:24px 0 14px}nav button{padding:10px}section,article,dialog{background:white;border:none;border-radius:24px;padding:21px;color:inherit;margin-bottom:14px}article{background:#153f37;color:#fff;position:relative;overflow:hidden}h1{font-size:clamp(28px,6vw,44px);letter-spacing:-1.6px;margin:6px 0 12px}h2{font-size:19px;margin:0 0 14px}p{margin:8px 0;line-height:1.5}article button{background:#ddf69d;border:0;color:#123b32;width:100%;margin-top:15px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.line{padding:12px 0;border-bottom:1px solid #edf0eb}.line:last-child{border:0}progress{width:100%;height:9px;accent-color:#408879}dialog{width:min(440px,97%);margin:auto}dialog::backdrop{background:#0e302b88}form{display:grid;gap:12px}form input,form select{width:100%;margin-top:5px}#amount{font-size:30px;font-weight:bold}.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{padding:10px;font-size:14px;flex:auto}summary{cursor:pointer;padding:7px 0}footer{flex-wrap:wrap}#status{color:#216544}small{opacity:.8}#report section{min-height:205px}#report h2{color:#487966} @media(max-width:610px){.grid{display:block}nav{flex-wrap:wrap}nav input{width:100%}nav button{flex:auto}header{font-size:19px}section{padding:16px}}@media print{body{padding:0}header,nav,footer,article,.grid,#status,#review{display:none}#report section{break-inside:avoid;border:1px solid #ccc}}
-[hidden]{display:none!important}#login{max-width:420px;margin:9vh auto;padding:28px}#login input{padding:16px}#login h1{font-size:34px}#login small{line-height:1.6}#tools{position:relative;font-size:15px;letter-spacing:0}#tools summary{list-style:none;background:#e4ece2;border-radius:25px;padding:12px 16px;cursor:pointer}#tools summary::-webkit-details-marker{display:none}#tools summary:after{content:'⌄';margin-left:9px}#tools[open] summary:after{content:'⌃'}#account{position:absolute;right:0;top:calc(100% + 8px);z-index:10;background:white;padding:7px;border:1px solid #dae4dc;box-shadow:0 10px 30px #153f3720;border-radius:18px;width:min(256px,85vw)}#account button{display:block;font-size:15px;width:100%;text-align:left;border:0;min-height:46px}#account button:hover,#account button:focus-visible{background:#eff5ed}#exit{color:#973c30;border-top:1px solid #eee!important}#google{width:100%;margin-bottom:12px}#notice{max-width:480px;margin:16px auto}#notice:empty{display:none}@media print{#tools,#notice{display:none}}</style>
+[hidden]{display:none!important}#login{max-width:420px;margin:9vh auto;padding:28px}#login input{padding:16px}#login h1{font-size:34px}#login small{line-height:1.6}#tools{position:relative;font-size:15px;letter-spacing:0}#tools summary{list-style:none;background:#e4ece2;border-radius:25px;padding:12px 16px;cursor:pointer}#tools summary::-webkit-details-marker{display:none}#tools summary:after{content:'⌄';margin-left:9px}#tools[open] summary:after{content:'⌃'}#account{position:absolute;right:0;top:calc(100% + 8px);z-index:10;background:white;padding:7px;border:1px solid #dae4dc;box-shadow:0 10px 30px #153f3720;border-radius:18px;width:min(256px,85vw)}#account button{display:block;font-size:15px;width:100%;text-align:left;border:0;min-height:46px}#account button:hover,#account button:focus-visible{background:#eff5ed}#exit{color:#973c30;border-top:1px solid #eee!important}#google{width:100%;margin-bottom:12px}#notice{max-width:480px;margin:16px auto}#notice:empty{display:none}@media print{#tools,#notice{display:none}}
+.movement{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.movement-info{min-width:0;overflow-wrap:anywhere}
+.movement-actions{display:flex;flex-wrap:nowrap;align-items:center;justify-content:end;gap:8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.movement-actions button{min-height:44px;padding:8px 10px}
+@media(max-width:360px){.movement-actions{display:grid;justify-items:end;gap:4px}}
+.expense-note span{color:#63776d;font-weight:400;font-size:.85em}
+.expense-note input{margin-top:4px}
+.expenses-grid{display:block!important}
+#house{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+#bottomNav{position:fixed;z-index:8;bottom:0;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:min(100%,460px);box-sizing:border-box;margin:0;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));border:1px solid #dce5dc;border-radius:22px 22px 0 0;background:#f9fbf7;box-shadow:0 -6px 25px #153f3712}
+#bottomNav button{min-height:46px;border:0;background:transparent;padding:8px 4px}
+#bottomNav button[aria-current=page]{background:#deebdf;color:#173f35;font-weight:750}
+@media print{#bottomNav{display:none!important}#house{padding-bottom:0}}
+</style>
 <header>◒ DreamTeam <details id="tools" hidden><summary aria-label="Mi cuenta"><span id="identity">Mi cuenta</span></summary><div id="account"><button id="key" hidden>Configurar llave de acceso</button><button id="reload">Actualizar</button><button id="exit">Salir</button></div></details></header>
 <section id="login"><small>ACCESO PERSONAL</small><h1>Qué bueno verte</h1>
 <button id="google" hidden>Continuar con Google</button><form id="signin"><label>Tu correo<input id="email" type="email" autocomplete="username webauthn" required placeholder="nombre@correo.com"></label>
@@ -10,16 +24,16 @@
 <p id="notice" role="status">Preparando el acceso…</p>
 
 <div id="house" hidden>
-<nav><input aria-label="Mes" id="month" type=month><button id="ars">ARS</button><button id="usd">USD</button><button id="reviewBtn">Revisión mensual</button></nav>
+<nav><input aria-label="Mes" id="month" type=month><button id="ars">ARS</button><button id="usd">USD</button></nav>
 <main id="home"></main><p id="status" role=status></p><button id="restoreExpense" hidden>Deshacer eliminación</button>
-<div id="review" hidden><footer><button id="back">Volver</button><button id="copy">Copiar para GPT</button><button onclick="window.print()">Imprimir / PDF</button></footer><section style="margin-top:16px"><h2 id="rateTitle"></h2><form id="rateForm"><label>ARS por 1 USD<input id="monthlyRate" inputmode="decimal" required placeholder="Ej. 1.500,50"></label><button class="primary" id="rateSave">Guardar TC</button><small id="rateInfo" role="status"></small></form></section></div><div id="report"></div>
+<div id="review" hidden><footer><button id="back">Volver</button><button id="copy">Copiar para GPT</button><button onclick="window.print()">Imprimir / PDF</button></footer><section style="margin-top:16px"><h2 id="rateTitle"></h2><form id="rateForm"><label>ARS por 1 USD<input id="monthlyRate" inputmode="decimal" required placeholder="Ej. 1.500,50"></label><button class="primary" id="rateSave">Guardar TC</button><small id="rateInfo" role="status"></small></form></section></div><div id="report"></div><nav id="bottomNav" aria-label="Navegación principal"><button id="homeTab" type="button">Inicio</button><button id="expensesTab" type="button">Gastos</button><button id="reviewBtn" type="button">Revisión mensual</button></nav>
 </div>
 <dialog id="payDialog"><form id="payForm"><b>Registrar transferencia realizada</b><span id="direction"></span><label>Importe total o parcial<input id="payment" required inputmode="decimal"></label><small>Se registra con fecha de hoy. No mueve dinero ni suma gastos.</small><button class="primary">Registrar pago</button><button type=button id="cancelPay">Cancelar</button></form></dialog>
 <dialog id="editor"><form id="entry"><div class=row><b id="entryTitle">Agregar gasto</b><button type=button onclick="document.getElementById('editor').close()" aria-label="Cerrar">×</button></div>
 <div class=row><input id="amount" required autofocus inputmode=decimal placeholder="0,00" aria-label="Monto"><select id="unit" style="width:100px" aria-label="Moneda"><option>ARS</option><option>USD</option></select></div>
 <label>¿Quién pagó?</label><div class=chips id="people"></div>
 <label>Categoría</label><div class=chips id="cats"></div>
-<details id="extra"><summary id="terms"></summary><label>Fecha<input type=date id="day" required></label><label>Porcentaje de Juan<input type=number min=0 max=100 step=0.01 id="share" required></label><label>Nota opcional<input maxlength=150 id="note"></label></details>
+<label class="expense-note">Nota <span>· opcional</span><input maxlength="150" id="note" placeholder="Ej. Cena del sábado"></label><details id="extra"><summary id="terms"></summary><label>Fecha<input type=date id="day" required></label><label>Porcentaje de Juan<input type=number min=0 max=100 step=0.01 id="share" required></label></details>
 <button class=primary id="save" disabled>Guardar gasto</button><button type="button" id="deleteExpense" hidden>Eliminar gasto</button></form></dialog>
 <script type="module">
 import {createClient} from '@supabase/supabase-js'
@@ -28,7 +42,7 @@ const db=createClient('https://hiltscwyhmpbhvpzpvlv.supabase.co','sb_publishable
 const $=id=>document.getElementById(id)
 const today=new Date().toLocaleDateString('sv-SE'), current=today.slice(0,7)
 const persons=['Juan','Mailu'],categories=['Mercado','Servicios','Comidas y restaurantes','Hogar','Transporte','Extras','Alquiler','Viajes','Regalos','Entretenimiento','El Horno','Expensas','Cochera']
-let unit='ARS',payer=0,category=-1,reviewing=false
+let unit='ARS',payer=0,category=-1,reviewing=false,showExpenses=false
 let editing=null, removed=null
 let monthly=new Map(),rows=[],household,me,active=false
 const menu=$('tools')
@@ -179,8 +193,12 @@ function render(){
   for(let u of ['ars','usd'])$(u).setAttribute('aria-pressed',u.toUpperCase()===unit)
  let bars=groups.map(([c,n])=>'<div class=line><div class=row><b>'+categories[c]+'</b><span>'+money(n)+'</span></div><progress value="'+n+'" max="'+total+'"></progress><small>'+Math.round(n/total*100)+'% del total</small></div>').join('')||'Sin gastos en este período.'
  let people=paid.map((n,i)=>'<p>'+persons[i]+' pagó '+money(n)+'</p>').join('')
+ for(const [id,currentTab] of [['homeTab',!reviewing&&!showExpenses],['expensesTab',!reviewing&&showExpenses],['reviewBtn',reviewing]]){
+  if(currentTab)$(id).setAttribute('aria-current','page')
+  else $(id).removeAttribute('aria-current')
+ }
  $('home').hidden=reviewing;$('review').hidden=!reviewing
- $('home').innerHTML='<article><small>Gastos del mes · '+count+' gastos</small><h1>'+money(total)+'</h1><p>'+equivalent+'</p><small>Saldo acumulado · todos los meses</small><p>'+debt+'</p><button id="add">＋ Agregar gasto</button><button id="settle" style="background:#fff" '+(outstanding?'':'disabled')+'>Registrar pago de deuda</button></article><div class=grid><section><h2>Por categoría</h2>'+bars+'</section><section><h2>Movimientos</h2>'+list.map((r,i)=>'<div class="row line"><div><b>'+(r.settlement?'Liquidación':(categories[r.c]||'Otros'))+'</b><br><small>'+r.date.slice(8)+'/'+r.date.slice(5,7)+' · '+persons[r.p]+' · '+(r.settlement?'a '+persons[1-r.p]:r.j+'/'+Number((100-r.j).toFixed(2))+(r.rate?' · TC '+r.rate:''))+'</small></div><div><b>'+money(r.n)+'</b>'+(r.settlement?'':' <button type="button" data-edit="'+i+'">Editar</button>')+'</div></div>').join('')+'</section></div>'
+ $('home').innerHTML='<article><small>Gastos del mes · '+count+' gastos</small><h1>'+money(total)+'</h1><p>'+equivalent+'</p><small>Saldo acumulado · todos los meses</small><p>'+debt+'</p><button id="add">＋ Agregar gasto</button><button id="settle" style="background:#fff" '+(outstanding?'':'disabled')+'>Registrar pago de deuda</button></article><div class="grid'+(showExpenses?' expenses-grid':'')+'"><section'+(showExpenses?' hidden':'')+'><h2>Por categoría</h2>'+bars+'</section><section'+(showExpenses?'':' hidden')+'><h2>Movimientos</h2>'+list.map((r,i)=>'<div class="movement line"><div class="movement-info"><b>'+(r.settlement?'Liquidación':(categories[r.c]||'Otros'))+'</b><br><small>'+r.date.slice(8)+'/'+r.date.slice(5,7)+' · '+persons[r.p]+' · '+(r.settlement?'a '+persons[1-r.p]:r.j+'/'+Number((100-r.j).toFixed(2))+(r.rate?' · TC '+r.rate:''))+'</small></div><div class="movement-actions"><b>'+money(r.n)+'</b>'+(r.settlement?'':' <button type="button" data-edit="'+i+'">Editar</button>')+'</div></div>').join('')+'</section></div>'
  $('add').onclick=()=>openEntry()
  $('home').querySelectorAll('[data-edit]').forEach(button=>{
  button.onclick=()=>openEntry(list[Number(button.dataset.edit)])
@@ -286,7 +304,16 @@ $('rateForm').onsubmit=async e=>{
  }catch(err){$('rateInfo').textContent=err.message?.includes('stale rate')?'El TC cambió en otro dispositivo. Actualizá la página.':'No se pudo confirmar el cambio. Actualizá la página.'}
  finally{$('rateSave').disabled=false;field.disabled=false;$('month').disabled=false}
 }
-$('reviewBtn').onclick=()=>{reviewing=true;refresh()};$('back').onclick=()=>{reviewing=false;refresh()}
+function navigateTo(tab){
+ reviewing=tab==='review'
+ showExpenses=tab==='expenses'
+ refresh()
+ window.scrollTo(0,0)
+}
+$('homeTab').onclick=()=>navigateTo('home')
+$('expensesTab').onclick=()=>navigateTo('expenses')
+$('reviewBtn').onclick=()=>navigateTo('review')
+$('back').onclick=()=>navigateTo('home')
 $('copy').onclick=async()=>{let text='Prepará tres diapositivas sobre gasto total, categorías principales y saldo. Usá únicamente estas cifras.\n'+$('report').innerText
 try{await navigator.clipboard.writeText(text);$('status').textContent='Resumen copiado sin notas personales.'}catch{window.prompt('Copiá este resumen',text)}}
 start().catch(()=>announce('No se pudo abrir el hogar. Recargá para reintentar.'))
