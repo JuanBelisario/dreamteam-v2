@@ -1,14 +1,14 @@
 <!doctype html><html lang="es"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>DreamTeam · Gastos</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:850px;padding:20px 16px 80px;background:#f6f6ef;color:#163f38;font:16px system-ui}header,nav,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}header{font-size:21px;font-weight:800;letter-spacing:-1px}small,label{font-size:13px;font-weight:550;letter-spacing:0}button,input,select{font:inherit;border:1px solid #d9dfd6;border-radius:13px;padding:12px;background:white;color:inherit;min-width:0;max-width:100%}button{cursor:pointer;font-weight:650}button:hover{border-color:#538476}button:focus-visible{outline:3px solid #fa996c}.primary,[aria-pressed=true]{background:#163f38;color:white;border-color:#163f38}nav{margin:24px 0 14px}nav button{padding:10px}section,article,dialog{background:white;border:none;border-radius:24px;padding:21px;color:inherit;margin-bottom:14px}article{background:#153f37;color:#fff;position:relative;overflow:hidden}article:before{content:"";position:absolute;right:-42px;top:-62px;width:128px;height:128px;border:28px solid #326055;border-radius:50%;box-shadow:0 0 0 18px #225148}h1{font-size:clamp(28px,6vw,44px);letter-spacing:-1.6px;margin:6px 0 12px}h2{font-size:19px;margin:0 0 14px}p{margin:8px 0;line-height:1.5}article button{background:#ddf69d;border:0;color:#123b32;width:100%;margin-top:15px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.line{padding:12px 0;border-bottom:1px solid #edf0eb}.line:last-child{border:0}progress{width:100%;height:9px;accent-color:#408879}dialog{width:min(440px,97%);margin:auto}dialog::backdrop{background:#0e302b88}form{display:grid;gap:12px}form input,form select{width:100%;margin-top:5px}#amount{font-size:30px;font-weight:bold}.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{padding:10px;font-size:14px;flex:auto}summary{cursor:pointer;padding:7px 0}footer{flex-wrap:wrap}#status{color:#216544}small{opacity:.8}#report section{min-height:205px}#report h2{color:#487966} @media(max-width:610px){.grid{display:block}nav{flex-wrap:wrap}nav input{width:100%}nav button{flex:auto}header{font-size:19px}section{padding:16px}}@media print{body{padding:0}header,nav,footer,article,.grid,#status,#review{display:none}#report section{break-inside:avoid;border:1px solid #ccc}}
-[hidden]{display:none!important}#login{max-width:420px;margin:9vh auto;padding:28px}#login input{padding:16px}#login h1{font-size:34px}#login small{line-height:1.6}#tools{margin:18px 0;flex-wrap:wrap}#tools button{font-size:14px}#notice{max-width:480px;margin:16px auto}#notice:empty{display:none}@media print{#tools,#notice{display:none}}</style>
-<header>◒ DreamTeam <small id="identity">Nuestro hogar</small></header>
+[hidden]{display:none!important}#login{max-width:420px;margin:9vh auto;padding:28px}#login input{padding:16px}#login h1{font-size:34px}#login small{line-height:1.6}#tools{position:relative;font-size:15px;letter-spacing:0}#tools summary{list-style:none;background:#e4ece2;border-radius:25px;padding:12px 16px;cursor:pointer}#tools summary::-webkit-details-marker{display:none}#tools summary:after{content:'⌄';margin-left:9px}#tools[open] summary:after{content:'⌃'}#account{position:absolute;right:0;top:calc(100% + 8px);z-index:10;background:white;padding:7px;border:1px solid #dae4dc;box-shadow:0 10px 30px #153f3720;border-radius:18px;width:min(256px,85vw)}#account button{display:block;font-size:15px;width:100%;text-align:left;border:0;min-height:46px}#account button:hover,#account button:focus-visible{background:#eff5ed}#exit{color:#973c30;border-top:1px solid #eee!important}#google{width:100%;margin-bottom:12px}#notice{max-width:480px;margin:16px auto}#notice:empty{display:none}@media print{#tools,#notice{display:none}}</style>
+<header>◒ DreamTeam <details id="tools" hidden><summary aria-label="Mi cuenta"><span id="identity">Mi cuenta</span></summary><div id="account"><button id="key" hidden>Configurar llave de acceso</button><button id="reload">Actualizar</button><button id="exit">Salir</button></div></details></header>
 <section id="login"><small>ACCESO PERSONAL</small><h1>Qué bueno verte</h1>
-<form id="signin"><label>Tu correo<input id="email" type="email" autocomplete="username webauthn" required placeholder="nombre@correo.com"></label>
+<button id="google" hidden>Continuar con Google</button><form id="signin"><label>Tu correo<input id="email" type="email" autocomplete="username webauthn" required placeholder="nombre@correo.com"></label>
 <button class="primary">Recibir enlace de acceso</button><button type="button" id="passLogin" hidden>Entrar con llave de acceso</button>
 <small>La primera vez, abrí el enlace desde este dispositivo. Después podés crear una llave para usar Face ID o el desbloqueo de tu teléfono.</small></form></section>
 <p id="notice" role="status">Preparando el acceso…</p>
-<div class="row" id="tools" hidden><button id="key" hidden>Configurar llave de acceso</button><button id="reload">Actualizar</button><button id="exit">Salir</button></div>
+
 <div id="house" hidden>
 <nav><input aria-label="Mes" id="month" type=month><button id="ars">ARS</button><button id="usd">USD</button><button id="reviewBtn">Revisión mensual</button></nav>
 <main id="home"></main><p id="status" role=status></p>
@@ -30,16 +30,25 @@ const today=new Date().toLocaleDateString('sv-SE'), current=today.slice(0,7)
 const persons=['Juan','Mailu'],categories=['Mercado','Servicios','Comidas y restaurantes','Hogar','Transporte','Extras','Alquiler','Viajes','Regalos','Entretenimiento','El Horno','Expensas','Cochera']
 let unit='ARS',payer=0,category=-1,reviewing=false
 let quotes=[],rows=[],household,me,active=false
+const menu=$('tools')
+document.addEventListener('click',e=>{if(!menu.contains(e.target)||e.target.closest('#account button'))menu.open=false})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.open){menu.open=false;menu.querySelector('summary').focus()}})
 const announce=text=>$('notice').textContent=text
 const supported=!!window.PublicKeyCredential && window.isSecureContext
 $('passLogin').hidden=!supported
+$('google').onclick=async()=>{
+ try{
+ const {error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+'/',scopes:'openid email profile'}})
+ if(error)throw error
+ }catch{announce('No se pudo iniciar el acceso con Google.')}
+}
 $('signin').onsubmit=async e=>{
  e.preventDefault()
  const btn=e.submitter
  btn.disabled=true
  try{
  const {error}=await db.auth.signInWithOtp({email:$('email').value.trim(),options:{emailRedirectTo:location.origin+'/'}})
- announce(error?'No se pudo enviar el enlace. Esperá unos minutos y reintentá.':'Revisá tu correo y abrí el enlace de acceso.')
+ announce(error?(error.code==='over_email_send_rate_limit'?'Se alcanzó el límite de correos. Si ya tenés una llave, usala para entrar.':error.code==='email_address_not_authorized'?'El proveedor no permite enviar enlaces a este correo.':'No se pudo enviar el enlace. Probá con otro método de acceso.'):'Revisá tu correo y abrí el enlace de acceso.')
  }finally{btn.disabled=false}
 }
 $('passLogin').onclick=async()=>{
@@ -62,12 +71,19 @@ db.auth.onAuthStateChange((event,session)=>{
 })
 async function start(){
  const {data:{session}}=await db.auth.getSession()
- if(!session){announce('');return}
+ if(!session){
+ announce('')
+ try{
+ const settings=await fetch(db.supabaseUrl+'/auth/v1/settings',{headers:{apikey:db.supabaseKey},cache:'no-store'})
+ if(settings.ok && (await settings.json()).external?.google===true)$('google').hidden=false
+ }catch{}
+ return
+}
  me=session.user.id
  $('login').hidden=true;$('tools').hidden=false
  const {data:state,error}=await db.rpc('join_my_household')
  if(error)throw error
- if(state==='waiting'){announce('Tu correo está verificado. Cuando la otra persona ingrese, tocá Actualizar.');$('key').hidden=!supported;return}
+ if(state==='waiting'){announce('Tu correo está verificado. Cuando la otra persona ingrese, elegí Mi cuenta → Actualizar.');$('key').hidden=!supported;return}
  if(state!=='ready'){announce('Este correo no tiene un hogar habilitado.');return}
  const {data,error:err}=await db.from('households').select('*').single()
  if(err)throw err
