@@ -27,6 +27,22 @@
 #savings input{min-width:0;width:100%}
 #savings .saving-summary strong{display:block;margin-top:5px}
 @media print{#savings{display:none!important}}
+
+#bottomNav{grid-template-columns:repeat(3,minmax(0,1fr))}
+#bottomNav button{font-size:1rem}
+#modulesMenu{position:fixed;z-index:9;bottom:calc(69px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:min(calc(100% - 24px),500px);padding:12px;border:1px solid #dce5dc;box-shadow:0 10px 32px #153f3726}
+#modulesMenu button{width:100%;min-height:46px;text-align:left;margin:3px 0}
+#savings .saving-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+#savings .saving-summary div:first-child{grid-column:1 / -1;background:#163f34;color:white;padding:16px}
+#actualValue{font-size:clamp(1.25rem,6vw,2rem)}
+#savingsGap{font-size:.9rem}
+#savingsMonth{min-width:0;max-width:100%;box-sizing:border-box;margin-top:6px}
+#savings .account-line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:10px 0;border-bottom:1px solid #e5ebe4}
+#accountEditRows .account-line{display:grid;grid-template-columns:minmax(0,1fr) 85px minmax(85px,1fr);gap:6px;margin:6px 0}
+#accountEditRows input,#accountEditRows select{min-width:0;width:100%;padding:8px}
+#taskEditor{margin:12px 0}
+#taskList button{width:100%;text-align:left;min-height:44px;margin:4px 0}
+@media print{#modulesMenu,#tasks,#upcoming{display:none!important}}
 </style>
 <header>◒ DreamTeam <details id="tools" hidden><summary aria-label="Mi cuenta"><span id="identity">Mi cuenta</span></summary><div id="account"><button id="key" hidden>Configurar llave de acceso</button><button id="reload">Actualizar</button><button id="exit">Salir</button></div></details></header>
 <section id="login"><small>ACCESO PERSONAL</small><h1>Qué bueno verte</h1>
@@ -37,24 +53,32 @@
 
 <div id="house" hidden>
 <nav id="financeFilters"><input aria-label="Mes" id="month" type=month><button id="ars">ARS</button><button id="usd">USD</button></nav>
-<main id="home"></main><p id="status" role=status></p><button id="restoreExpense" hidden>Deshacer eliminación</button>
+<main id="home"></main><section id="upcoming"><h3>Próximos pendientes</h3><div id="upcomingList"></div><button type="button" id="openTasks">Ver pendientes</button></section><p id="status" role=status></p><button id="restoreExpense" hidden>Deshacer eliminación</button>
 <div id="review" hidden><footer><button id="back">Volver</button><button id="copy">Copiar para GPT</button><button onclick="window.print()">Imprimir / PDF</button></footer><section style="margin-top:16px"><h2 id="rateTitle"></h2><form id="rateForm"><label>ARS por 1 USD<input id="monthlyRate" inputmode="decimal" required placeholder="Ej. 1.500,50"></label><button class="primary" id="rateSave">Guardar TC</button><small id="rateInfo" role="status"></small></form></section></div><div id="report"></div><section id="savings" hidden aria-labelledby="savingsHeading">
 <h2 id="savingsHeading">Patrimonio y ahorro</h2>
-<label for="savingsMonth">Mes del cierre</label><input type="month" id="savingsMonth" required>
+<label for="savingsMonth">Mes del registro</label><input type="month" id="savingsMonth" required>
 <div class="saving-summary">
+ <div><small>Patrimonio al inicio · USD</small><strong id="actualValue">—</strong></div>
  <div><small>Proyectado</small><strong id="projectedValue">—</strong></div>
- <div><small>Real</small><strong id="actualValue">—</strong></div>
  <div><small>Desvío</small><strong id="savingsGap">—</strong></div>
 </div>
-<form id="savingsForm">
+<details><summary>Editar proyección o total</summary><form id="savingsForm">
  <label>Patrimonio proyectado en USD<input id="savingsTarget" placeholder="Opcional" inputmode="decimal"></label>
- <label>Patrimonio al cierre en USD<input id="savingsActual" placeholder="Opcional" inputmode="decimal"></label>
+ <label>Patrimonio al inicio del mes en USD<input id="savingsActual" placeholder="Opcional" inputmode="decimal"></label>
  <button type="submit" class="primary" id="savingsSave">Guardar mes</button>
-</form>
+</form></details>
 <p id="savingsStatus" role="status"></p>
+<h3>Saldo por cuenta · USD</h3>
+<div id="accountBreakdown"></div>
+<button type="button" id="editAccounts">Editar saldos por cuenta</button>
+<dialog id="accountEditor"><form id="accountForm"><h3>Saldos al inicio del mes</h3>
+<div id="accountEditRows"></div><button type="button" id="addAccount">＋ Agregar cuenta</button>
+<button class="primary" id="saveAccounts">Guardar saldos</button><button type="button" id="cancelAccounts">Cancelar</button><p id="accountsStatus" role="status"></p></form></dialog>
 <h3>Evolución mensual · USD</h3>
 <table><thead><tr><th>Mes</th><th>Proyectado</th><th>Real</th></tr></thead><tbody id="savingsRows"></tbody></table>
-</section><nav id="bottomNav" aria-label="Navegación principal"><button id="homeTab" type="button">Inicio</button><button id="expensesTab" type="button">Gastos</button><button id="reviewBtn" type="button">Revisión mensual</button><button id="savingsTab" type="button">Ahorro</button></nav>
+</section><section id="tasks" hidden><h2>Pendientes</h2><form id="taskEditor"><label>Qué hay que hacer<input id="taskTitle" maxlength="100" required placeholder="Ej. Pedir turno"></label><label>Fecha opcional<input type="date" id="taskDue"></label><button class="primary" id="addTask">Agregar pendiente</button></form><p id="tasksStatus" role="status"></p><div id="taskList"></div></section>
+<section id="modulesMenu" hidden aria-label="Módulos"><button id="reviewBtn" type="button">Revisión mensual</button><button id="savingsTab" type="button">Patrimonio y ahorro</button><button id="tasksTab" type="button">Pendientes</button></section>
+<nav id="bottomNav" aria-label="Navegación principal"><button id="homeTab" type="button">Inicio</button><button id="expensesTab" type="button">Gastos</button><button id="modulesTab" type="button" aria-expanded="false" aria-controls="modulesMenu">Módulos</button></nav>
 </div>
 <dialog id="payDialog"><form id="payForm"><b>Registrar transferencia realizada</b><span id="direction"></span><label>Importe total o parcial<input id="payment" required inputmode="decimal"></label><small>Se registra con fecha de hoy. No mueve dinero ni suma gastos.</small><button class="primary">Registrar pago</button><button type=button id="cancelPay">Cancelar</button></form></dialog>
 <dialog id="editor"><form id="entry"><div class=row><b id="entryTitle">Agregar gasto</b><button type=button onclick="document.getElementById('editor').close()" aria-label="Cerrar">×</button></div>
@@ -136,6 +160,7 @@ async function start(){
  $('key').hidden=!supported
  await sync()
  $('house').hidden=false
+ loadTasks()
  announce('')
 }
 async function sync(){
@@ -221,12 +246,15 @@ function render(){
   for(let u of ['ars','usd'])$(u).setAttribute('aria-pressed',u.toUpperCase()===unit)
  let bars=groups.map(([c,n])=>'<div class=line><div class=row><b>'+categories[c]+'</b><span>'+money(n)+'</span></div><progress value="'+n+'" max="'+total+'"></progress><small>'+Math.round(n/total*100)+'% del total</small></div>').join('')||'Sin gastos en este período.'
  let people=paid.map((n,i)=>'<p>'+persons[i]+' pagó '+money(n)+'</p>').join('')
- for(const [id,currentTab] of [['homeTab',!showingSavings&&!reviewing&&!showExpenses],['savingsTab',showingSavings],['expensesTab',!reviewing&&showExpenses],['reviewBtn',reviewing]]){
+ for(const [id,currentTab] of [['homeTab',!showingTasks&&!showingSavings&&!reviewing&&!showExpenses],['modulesTab',showingSavings||reviewing||showingTasks],['expensesTab',!reviewing&&showExpenses],['reviewBtn',reviewing]]){
   if(currentTab)$(id).setAttribute('aria-current','page')
   else $(id).removeAttribute('aria-current')
  }
- $('home').hidden=reviewing||showingSavings;$('review').hidden=!reviewing
+ $('upcoming').hidden=reviewing||showingSavings||showExpenses||showingTasks
+ $('home').hidden=reviewing||showingSavings||showingTasks;$('review').hidden=!reviewing
+ const upcoming=$('upcoming')
  $('home').innerHTML='<article><small>Gastos del mes · '+count+' gastos</small><h1>'+money(total)+'</h1><p>'+equivalent+'</p><small>Saldo acumulado · todos los meses</small><p>'+debt+'</p><button id="add">＋ Agregar gasto</button><button id="settle" style="background:#fff" '+(outstanding?'':'disabled')+'>Registrar pago de deuda</button></article><div class="grid'+(showExpenses?' expenses-grid':'')+'"><section'+(showExpenses?' hidden':'')+'><h2>Por categoría</h2>'+bars+'</section><section'+(showExpenses?'':' hidden')+'><h2>Movimientos</h2>'+list.map((r,i)=>'<div class="movement line"><div class="movement-info"><b>'+(r.settlement?'Liquidación':(categories[r.c]||'Otros'))+'</b><br><small>'+r.date.slice(8)+'/'+r.date.slice(5,7)+' · '+persons[r.p]+' · '+(r.settlement?'a '+persons[1-r.p]:r.j+'/'+Number((100-r.j).toFixed(2))+(r.rate?' · TC '+r.rate:''))+'</small></div><div class="movement-actions"><b>'+money(r.n)+'</b>'+(r.settlement?'':' <button type="button" data-edit="'+i+'">Editar</button>')+'</div></div>').join('')+'</section></div>'
+ $('home').querySelector('article').after(upcoming)
  $('add').onclick=()=>openEntry()
  $('home').querySelectorAll('[data-edit]').forEach(button=>{
  button.onclick=()=>openEntry(list[Number(button.dataset.edit)])
@@ -332,6 +360,7 @@ $('rateForm').onsubmit=async e=>{
  }catch(err){$('rateInfo').textContent=err.message?.includes('stale rate')?'El TC cambió en otro dispositivo. Actualizá la página.':'No se pudo confirmar el cambio. Actualizá la página.'}
  finally{$('rateSave').disabled=false;field.disabled=false;$('month').disabled=false}
 }
+let accountsByMonth=new Map(), showingTasks=false, tasks=[]
 let savingsRows=new Map(), showingSavings=false, loadingSavings=false, savingsLoaded=false
 const savingsMoney=new Intl.NumberFormat('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})
 const savingsPeriod=new Intl.DateTimeFormat('es-AR',{month:'short',year:'numeric',timeZone:'UTC'})
@@ -339,6 +368,7 @@ $('savingsMonth').value=current
 function displaySavings(){
  const month=$('savingsMonth').value
  const row=savingsRows.get(month)
+ renderAccounts(month)
  const format=value=>value==null?'—':savingsMoney.format(value)
  for(const [id,value] of [['projectedValue',row?.projected_usd],['actualValue',row?.actual_usd]]){
   $(id).textContent=value==null?'—':'USD '+format(value)
@@ -348,6 +378,7 @@ function displaySavings(){
  const pct=hasBoth&&row.projected_usd>0?' ('+(delta/row.projected_usd).toLocaleString('es-AR',{style:'percent',maximumFractionDigits:1})+')':''
  $('savingsGap').textContent=delta==null?'—':'USD '+format(delta)+pct
  $('savingsTarget').value=row?.projected_usd==null?'':format(row.projected_usd)
+ $('savingsActual').disabled=!!accountsByMonth.get(month)?.length
  $('savingsActual').value=row?.actual_usd==null?'':format(row.actual_usd)
  $('savingsRows').replaceChildren(...[...savingsRows.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([key,value])=>{
   const tr=document.createElement('tr')
@@ -363,8 +394,18 @@ async function loadSavings(){
  $('savingsStatus').textContent='Cargando ahorro…'
  $('savingsSave').disabled=true
  try{
-  const {data,error}=await db.from('savings_months').select('period_start,projected_usd,actual_usd,revision').eq('household_id',household.id).order('period_start')
-  if(error)throw error
+  const [months,accounts]=await Promise.all([
+   db.from('savings_months').select('period_start,projected_usd,actual_usd,revision').eq('household_id',household.id).order('period_start'),
+   db.from('savings_accounts').select('period_start,account,owner_slot,balance_usd').eq('household_id',household.id).order('account')
+  ])
+  if(months.error||accounts.error)throw months.error||accounts.error
+  const data=months.data
+  accountsByMonth=new Map()
+  for(const item of accounts.data){
+   const key=item.period_start.slice(0,7)
+   if(!accountsByMonth.has(key))accountsByMonth.set(key,[])
+   accountsByMonth.get(key).push(item)
+  }
   savingsRows=new Map(data.map(row=>[row.period_start.slice(0,7),row]))
   savingsLoaded=true
   displaySavings()
@@ -387,7 +428,8 @@ $('savingsForm').onsubmit=async event=>{
  event.preventDefault()
  if(!savingsLoaded||$('savingsSave').disabled)return
  const month=$('savingsMonth').value
- const projected=parseSavings($('savingsTarget').value),actual=parseSavings($('savingsActual').value)
+ const projected=parseSavings($('savingsTarget').value)
+ const actual=accountsByMonth.get(month)?.length?savingsRows.get(month)?.actual_usd:parseSavings($('savingsActual').value)
  if(!/^\d{4}-\d{2}$/.test(month)||[projected,actual].some(Number.isNaN)||(projected==null&&actual==null)){
   $('savingsStatus').textContent='Elegí un mes e ingresá al menos un importe. Ejemplo: 125.000,50.'
   return
@@ -407,10 +449,114 @@ $('savingsForm').onsubmit=async event=>{
   $('savingsMonth').disabled=false
  }
 }
+function renderAccounts(month){
+ const root=$('accountBreakdown')
+ root.replaceChildren()
+ const rows=accountsByMonth.get(month)||[]
+ if(!rows.length){root.textContent='Este mes tiene el total registrado sin detalle por cuenta, o todavía no tiene saldos.';return}
+ const grouped=new Map()
+ for(const row of rows)grouped.set(row.account,[...(grouped.get(row.account)||[]),row])
+ for(const [name,items] of grouped){
+  const line=document.createElement('div');line.className='account-line'
+  const label=document.createElement('div')
+  const title=document.createElement('strong');title.textContent=name
+  const detail=document.createElement('small');detail.style.display='block'
+  detail.textContent=items.map(x=>(x.owner_slot==='a'?'Juan ':'Mailu ')+savingsMoney.format(x.balance_usd)).join(' · ')
+  label.append(title,detail)
+  const total=document.createElement('strong');total.textContent=savingsMoney.format(items.reduce((n,x)=>n+Number(x.balance_usd),0))
+  line.append(label,total);root.append(line)
+ }
+}
+function addAccountRow(row={}){
+ const line=document.createElement('div');line.className='account-line'
+ const account=document.createElement('input');account.placeholder='Cuenta';account.setAttribute('aria-label','Cuenta');account.maxLength=60;account.value=row.account||''
+ const owner=document.createElement('select');owner.setAttribute('aria-label','Titular');owner.append(new Option('Juan','a'),new Option('Mailu','b'));owner.value=row.owner_slot||'a'
+ const balance=document.createElement('input');balance.inputMode='decimal';balance.placeholder='USD';balance.setAttribute('aria-label','Saldo en USD')
+ balance.value=row.balance_usd==null?'':savingsMoney.format(row.balance_usd)
+ line.append(account,owner,balance);$('accountEditRows').append(line)
+}
+$('editAccounts').onclick=()=>{
+ if(!savingsLoaded)return
+ $('accountEditRows').replaceChildren();$('accountsStatus').textContent=''
+ const rows=accountsByMonth.get($('savingsMonth').value)||[]
+ for(const row of rows.length?rows:[{}])addAccountRow(row)
+ $('accountEditor').showModal()
+}
+$('addAccount').onclick=()=>addAccountRow()
+$('cancelAccounts').onclick=()=>$('accountEditor').close()
+$('accountForm').onsubmit=async e=>{
+ e.preventDefault()
+ const month=$('savingsMonth').value
+ const old=savingsRows.get(month)
+ const accounts=[...$('accountEditRows').children].map(({children:[account,owner,balance]})=>({
+  account:account.value.trim(),owner_slot:owner.value,balance_usd:balance.value.trim().startsWith('-')&&balance.value.trim().length>1?-parseSavings(balance.value.trim().slice(1)):parseSavings(balance.value)
+ })).filter(x=>x.account||x.balance_usd!=null)
+ if(!accounts.length||accounts.some(x=>!x.account||!Number.isFinite(x.balance_usd))||
+ new Set(accounts.map(x=>x.account.toLowerCase()+'|'+x.owner_slot)).size!==accounts.length){
+  $('accountsStatus').textContent='Ingresá un nombre y un saldo válido por cuenta y titular.';return
+ }
+ $('saveAccounts').disabled=true
+ try{
+  const {error}=await db.rpc('save_savings_breakdown',{hid:household.id,period:month+'-01',projected:old?.projected_usd??null,expected:old?.revision??0,accounts})
+  if(error)throw error
+  $('accountEditor').close()
+  await loadSavings()
+ }catch(err){$('accountsStatus').textContent=err.message?.includes('savings changed')?'El mes cambió en otro dispositivo. Cerrá el editor y volvé a abrir Ahorro.':'No se guardaron los saldos.'}
+ finally{$('saveAccounts').disabled=false}
+}
+function renderTasks(){
+ const pending=tasks.filter(x=>!x.done)
+ for(const [id,items] of [['upcomingList',pending.slice(0,3)],['taskList',[...pending,...tasks.filter(x=>x.done)]]]){
+  const root=$(id);root.replaceChildren()
+  if(!items.length){root.textContent='Sin pendientes cargados.';continue}
+  for(const task of items){
+   const item=document.createElement(id==='taskList'?'button':'p')
+   const date=task.due_on?new Date(task.due_on+'T12:00:00').toLocaleDateString('es-AR',{day:'numeric',month:'short'}):''
+   item.textContent=(id==='taskList'?(task.done?'✓ ':'○ '):'')+task.title+(date?' · '+date:'')
+   if(id==='taskList'){
+    item.type='button';item.setAttribute('aria-pressed',String(task.done))
+    item.onclick=async()=>{
+     item.disabled=true
+     const {error}=await db.from('household_tasks').update({done:!task.done}).eq('id',task.id).eq('household_id',household.id)
+     if(error){$('tasksStatus').textContent='No se pudo actualizar el pendiente.';item.disabled=false}
+     else await loadTasks()
+    }
+   }
+   root.append(item)
+  }
+ }
+}
+async function loadTasks(){
+ const {data,error}=await db.from('household_tasks').select('id,title,due_on,done').eq('household_id',household.id).order('due_on',{nullsFirst:false}).order('created_at')
+ if(error){$('tasksStatus').textContent='No se pudieron cargar los pendientes.';$('upcomingList').textContent='No se pudieron cargar los pendientes.';return}
+ tasks=data;renderTasks()
+}
+$('taskEditor').onsubmit=async e=>{
+ e.preventDefault()
+ const title=$('taskTitle').value.trim()
+ if(!title)return
+ $('addTask').disabled=true
+ const {error}=await db.from('household_tasks').insert({household_id:household.id,title,due_on:$('taskDue').value||null})
+ $('tasksStatus').textContent=error?'No se pudo guardar el pendiente.':''
+ if(!error){$('taskEditor').reset();await loadTasks()}
+ $('addTask').disabled=false
+}
+function setModules(open){
+ $('modulesMenu').hidden=!open
+ $('modulesTab').setAttribute('aria-expanded',String(open))
+}
+$('modulesTab').onclick=()=>setModules($('modulesMenu').hidden)
+document.addEventListener('click',event=>{if(!event.target.closest('#modulesMenu,#modulesTab'))setModules(false)})
+$('tasksTab').onclick=()=>navigateTo('tasks')
+$('openTasks').onclick=()=>navigateTo('tasks')
 function navigateTo(tab){
  showingSavings=tab==='savings'
+ showingTasks=tab==='tasks'
+ $('tasks').hidden=!showingTasks
+ setModules(false)
+ if(showingTasks)loadTasks()
  $('savings').hidden=!showingSavings
- $('financeFilters').hidden=showingSavings
+ $('financeFilters').hidden=showingSavings||showingTasks
  if(showingSavings)loadSavings()
  reviewing=tab==='review'
  showExpenses=tab==='expenses'
