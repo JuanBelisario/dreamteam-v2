@@ -11,16 +11,16 @@
 
 <div id="house" hidden>
 <nav><input aria-label="Mes" id="month" type=month><button id="ars">ARS</button><button id="usd">USD</button><button id="reviewBtn">Revisión mensual</button></nav>
-<main id="home"></main><p id="status" role=status></p>
+<main id="home"></main><p id="status" role=status></p><button id="restoreExpense" hidden>Deshacer eliminación</button>
 <div id="review" hidden><footer><button id="back">Volver</button><button id="copy">Copiar para GPT</button><button onclick="window.print()">Imprimir / PDF</button></footer><section style="margin-top:16px"><h2 id="rateTitle"></h2><form id="rateForm"><label>ARS por 1 USD<input id="monthlyRate" inputmode="decimal" required placeholder="Ej. 1.500,50"></label><button class="primary" id="rateSave">Guardar TC</button><small id="rateInfo" role="status"></small></form></section></div><div id="report"></div>
 </div>
 <dialog id="payDialog"><form id="payForm"><b>Registrar transferencia realizada</b><span id="direction"></span><label>Importe total o parcial<input id="payment" required inputmode="decimal"></label><small>Se registra con fecha de hoy. No mueve dinero ni suma gastos.</small><button class="primary">Registrar pago</button><button type=button id="cancelPay">Cancelar</button></form></dialog>
-<dialog id="editor"><form id="entry"><div class=row><b>Agregar gasto</b><button type=button onclick="document.getElementById('editor').close()" aria-label="Cerrar">×</button></div>
+<dialog id="editor"><form id="entry"><div class=row><b id="entryTitle">Agregar gasto</b><button type=button onclick="document.getElementById('editor').close()" aria-label="Cerrar">×</button></div>
 <div class=row><input id="amount" required autofocus inputmode=decimal placeholder="0,00" aria-label="Monto"><select id="unit" style="width:100px" aria-label="Moneda"><option>ARS</option><option>USD</option></select></div>
 <label>¿Quién pagó?</label><div class=chips id="people"></div>
 <label>Categoría</label><div class=chips id="cats"></div>
 <details id="extra"><summary id="terms"></summary><label>Fecha<input type=date id="day" required></label><label>Porcentaje de Juan<input type=number min=0 max=100 step=0.01 id="share" required></label><label>Nota opcional<input maxlength=150 id="note"></label></details>
-<button class=primary id="save" disabled>Guardar gasto</button></form></dialog>
+<button class=primary id="save" disabled>Guardar gasto</button><button type="button" id="deleteExpense" hidden>Eliminar gasto</button></form></dialog>
 <script type="module">
 import {createClient} from '@supabase/supabase-js'
 const db=createClient('https://hiltscwyhmpbhvpzpvlv.supabase.co','sb_publishable_lweKDjfkmY887K7bcns_nQ_1XAq7eqD',{auth:{experimental:{passkey:true}}})
@@ -29,6 +29,7 @@ const $=id=>document.getElementById(id)
 const today=new Date().toLocaleDateString('sv-SE'), current=today.slice(0,7)
 const persons=['Juan','Mailu'],categories=['Mercado','Servicios','Comidas y restaurantes','Hogar','Transporte','Extras','Alquiler','Viajes','Regalos','Entretenimiento','El Horno','Expensas','Cochera']
 let unit='ARS',payer=0,category=-1,reviewing=false
+let editing=null, removed=null
 let monthly=new Map(),rows=[],household,me,active=false
 const menu=$('tools')
 document.addEventListener('click',e=>{if(!menu.contains(e.target)||e.target.closest('#account button'))menu.open=false})
@@ -98,12 +99,12 @@ async function start(){
 async function sync(){
  const items=[]
  for(let offset=0;;offset+=500){
- const {data,error}=await db.from('ledger').select('id,occurred_on,kind,payer,currency,amount_minor,share_a_bps,category,fx_quotes(ars_per_usd)').eq('household_id',household.id).order('created_at').order('id').range(offset,offset+499)
+ const {data,error}=await db.from('ledger').select('id,revision,note,occurred_on,kind,payer,currency,amount_minor,share_a_bps,category,fx_quotes(ars_per_usd)').eq('household_id',household.id).order('created_at').order('id').range(offset,offset+499)
  if(error)throw error
  items.push(...data)
  if(data.length<500)break
  }
- rows=items.map(x=>({date:x.occurred_on,n:Number(x.amount_minor),c:categories.indexOf(x.category),p:x.payer==='a'?0:1,j:x.share_a_bps/100,currency:x.currency,rate:Number(x.fx_quotes?.ars_per_usd)||null,settlement:x.kind==='settlement'}))
+ rows=items.map(x=>({id:x.id,revision:x.revision,note:x.note,date:x.occurred_on,n:Number(x.amount_minor),c:categories.indexOf(x.category),p:x.payer==='a'?0:1,j:x.share_a_bps/100,currency:x.currency,rate:Number(x.fx_quotes?.ars_per_usd)||null,settlement:x.kind==='settlement'}))
  const rates=await db.from('monthly_rates').select('effective_on,id,ars_per_usd').eq('household_id',household.id)
  if(rates.error)throw rates.error
  monthly=new Map(rates.data.map(x=>[x.effective_on.slice(0,7),{id:x.id,rate:Number(x.ars_per_usd)}]))
@@ -118,13 +119,15 @@ async function persist(r,dialog){
  if(pending?.sig!==sig)pending={sig,id:crypto.randomUUID()}
  let saved=false
  try{
- const {error}=await db.rpc('record_movement',{...args,request_id:pending.id})
+ const {error}=editing&&dialog==='editor'
+ ? await db.rpc('edit_expense',{mid:editing.id,expected:editing.revision,d:args.d,who:args.who,curr:args.curr,cents:args.cents,cat:args.cat,basis:args.basis,memo:args.memo})
+ : await db.rpc('record_movement',{...args,request_id:pending.id})
  if(error)throw error
  saved=true;pending=null;$(dialog).close()
  await sync();return true
  }catch(e){
  if(saved){$('house').hidden=true;announce('Se guardó el movimiento. Tocá Actualizar para ver el saldo.')}
- else window.alert(e.message?.includes('balance changed')?'El saldo cambió. Actualizá antes de liquidar.':'No pudimos confirmar el registro. Reintentá sin cambiar el monto.')
+ else window.alert(e.message?.includes('expense changed')?'Este gasto cambió. Actualizá la página antes de editarlo.':e.message?.includes('balance changed')?'El saldo cambió. Actualizá antes de liquidar.':'No pudimos confirmar el registro. Reintentá sin cambiar el monto.')
  return false
  }finally{active=false}
 }
@@ -177,8 +180,11 @@ function render(){
  let bars=groups.map(([c,n])=>'<div class=line><div class=row><b>'+categories[c]+'</b><span>'+money(n)+'</span></div><progress value="'+n+'" max="'+total+'"></progress><small>'+Math.round(n/total*100)+'% del total</small></div>').join('')||'Sin gastos en este período.'
  let people=paid.map((n,i)=>'<p>'+persons[i]+' pagó '+money(n)+'</p>').join('')
  $('home').hidden=reviewing;$('review').hidden=!reviewing
- $('home').innerHTML='<article><small>Gastos del mes · '+count+' gastos</small><h1>'+money(total)+'</h1><p>'+equivalent+'</p><small>Saldo acumulado · todos los meses</small><p>'+debt+'</p><button id="add">＋ Agregar gasto</button><button id="settle" style="background:#fff" '+(outstanding?'':'disabled')+'>Registrar pago de deuda</button></article><div class=grid><section><h2>Por categoría</h2>'+bars+'</section><section><h2>Movimientos</h2>'+list.map(r=>'<div class="row line"><div><b>'+(r.settlement?'Liquidación':(categories[r.c]||'Otros'))+'</b><br><small>'+r.date.slice(8)+'/'+r.date.slice(5,7)+' · '+persons[r.p]+' · '+(r.settlement?'a '+persons[1-r.p]:r.j+'/'+Number((100-r.j).toFixed(2))+(r.rate?' · TC '+r.rate:''))+'</small></div><b>'+money(r.n)+'</b></div>').join('')+'</section></div>'
- $('add').onclick=openEntry
+ $('home').innerHTML='<article><small>Gastos del mes · '+count+' gastos</small><h1>'+money(total)+'</h1><p>'+equivalent+'</p><small>Saldo acumulado · todos los meses</small><p>'+debt+'</p><button id="add">＋ Agregar gasto</button><button id="settle" style="background:#fff" '+(outstanding?'':'disabled')+'>Registrar pago de deuda</button></article><div class=grid><section><h2>Por categoría</h2>'+bars+'</section><section><h2>Movimientos</h2>'+list.map((r,i)=>'<div class="row line"><div><b>'+(r.settlement?'Liquidación':(categories[r.c]||'Otros'))+'</b><br><small>'+r.date.slice(8)+'/'+r.date.slice(5,7)+' · '+persons[r.p]+' · '+(r.settlement?'a '+persons[1-r.p]:r.j+'/'+Number((100-r.j).toFixed(2))+(r.rate?' · TC '+r.rate:''))+'</small></div><div><b>'+money(r.n)+'</b>'+(r.settlement?'':' <button type="button" data-edit="'+i+'">Editar</button>')+'</div></div>').join('')+'</section></div>'
+ $('add').onclick=()=>openEntry()
+ $('home').querySelectorAll('[data-edit]').forEach(button=>{
+ button.onclick=()=>openEntry(list[Number(button.dataset.edit)])
+ })
  $('settle').onclick=()=>{
  $('direction').textContent=persons[outstanding>0?1:0]+' → '+persons[outstanding>0?0:1]+' · '+unit
  $('payment').value=(Math.abs(outstanding)/100).toFixed(2).replace('.',',')
@@ -203,12 +209,49 @@ $('payForm').onsubmit=async e=>{
  if(!await persist({settlement:true,p:due>0?1:0,currency:unit,date:today,n},"payDialog"))return
  $('month').value=current;render();$('status').textContent='Pago registrado · '+money(n)
 }
-function openEntry(){
- payer=household.member_a===me?0:1;$('entry').reset();$('extra').open=false;$('unit').value=unit;$('day').value=today;$('share').value=household.default_a_bps/100;terms()
- category=-1;$('save').disabled=true
- chips('people',persons,payer,i=>payer=i);chips('cats',categories,category,i=>{category=i;$('save').disabled=false})
+function openEntry(expense=null){
+ editing=expense
+ payer=expense?.p??(household.member_a===me?0:1)
+ $('entry').reset()
+ $('amount').setCustomValidity('')
+ $('entryTitle').textContent=expense?'Editar gasto':'Agregar gasto'
+ $('deleteExpense').hidden=!expense
+ $('extra').open=false
+ $('unit').value=expense?.currency??unit
+ $('day').value=expense?.date??today
+ $('share').value=expense?.j??household.default_a_bps/100
+ $('amount').value=expense?String(expense.n/100).replace('.',','):''
+ $('note').value=expense?.note??''
+ category=expense?.c??-1
+ terms()
+ $('save').disabled=category<0
+ chips('people',persons,payer,i=>payer=i)
+ chips('cats',categories,category,i=>{category=i;$('save').disabled=false})
  $('editor').showModal()
 }
+async function changeDeleted(expense,remove){
+ if(active)return
+ active=true
+ let saved=false
+ try{
+ const {data,error}=await db.rpc('set_expense_deleted',{mid:expense.id,expected:expense.revision,remove})
+ if(error)throw error
+ saved=true
+ removed=remove?{id:expense.id,revision:data}:null
+ $('restoreExpense').hidden=!removed
+ if(remove)$('editor').close()
+ await sync()
+ $('status').textContent=remove?'Gasto eliminado':'Gasto recuperado'
+ }catch(err){
+ const message=saved?'El cambio se guardó. Recargá para actualizar el saldo.':
+ err.message?.includes('expense changed')?'Este gasto cambió en otro dispositivo. Recargá para continuar.':'No se pudo confirmar el cambio. Actualizá la página.'
+ if(saved){$('house').hidden=true;announce(message)}else window.alert(message)
+ }finally{active=false}
+}
+$('deleteExpense').onclick=()=>{
+ if(editing&&confirm('¿Eliminar este gasto del historial y del saldo? Podés deshacerlo en esta pantalla.'))changeDeleted(editing,true)
+}
+$('restoreExpense').onclick=()=>{if(removed)changeDeleted(removed,false)}
 $('share').oninput=terms;$('day').onchange=()=>{terms()}
 $('entry').addEventListener('invalid',e=>{if($('extra').contains(e.target))$('extra').open=true},true)
 $('amount').oninput=()=>$('amount').setCustomValidity('')
@@ -217,8 +260,9 @@ $('entry').onsubmit=async e=>{
  if(!n){$('amount').setCustomValidity('Ingresá un monto positivo, por ejemplo 1.250,50');$('amount').reportValidity();return}
  if(category<0||!$('editor').open)return
  let date=$('day').value
- unit=$('unit').value;$('month').value=date.slice(0,7)
- if(!await persist({currency:unit,n,p:payer,c:category,date,j:Number($('share').value),note:$('note').value},"editor"))return
+ const selectedCurrency=$('unit').value
+ if(!await persist({currency:selectedCurrency,n,p:payer,c:category,date,j:Number($('share').value),note:$('note').value},"editor"))return
+ unit=selectedCurrency;$('month').value=date.slice(0,7)
  render();$('status').textContent='Gasto guardado · '+money(n)
 }
 
