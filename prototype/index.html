@@ -6,24 +6,27 @@
 <nav><input aria-label="Mes" id="month" type=month><button id="ars">ARS</button><button id="usd">USD</button><button id="reviewBtn">Revisión mensual</button></nav>
 <main id="home"></main><p id="status" role=status></p>
 <div id="review" hidden><footer><button id="back">Volver</button><button id="copy">Copiar para GPT</button><button onclick="window.print()">Imprimir / PDF</button></footer><p></p></div><div id="report"></div>
-<footer><small>Prueba local · Los cambios se pierden al recargar.</small><button id="undo" hidden>Deshacer último gasto</button></footer>
+<footer><small>Prueba local · Los cambios se pierden al recargar.</small><button id="undo" hidden>Deshacer último movimiento</button></footer>
+<dialog id="payDialog"><form id="payForm"><b>Registrar transferencia realizada</b><span id="direction"></span><label>Importe total o parcial<input id="payment" required inputmode="decimal"></label><small>Se registra con fecha de hoy. No mueve dinero ni suma gastos.</small><button class="primary">Registrar pago</button><button type=button id="cancelPay">Cancelar</button></form></dialog>
 <dialog id="editor"><form id="entry"><div class=row><b>Agregar gasto</b><button type=button onclick="document.getElementById('editor').close()" aria-label="Cerrar">×</button></div>
 <div class=row><input id="amount" required autofocus inputmode=decimal placeholder="0,00" aria-label="Monto"><select id="unit" style="width:100px" aria-label="Moneda"><option>ARS</option><option>USD</option></select></div>
 <label>¿Quién pagó?</label><div class=chips id="people"></div>
 <label>Categoría</label><div class=chips id="cats"></div>
-<details id="extra"><summary id="terms"></summary><label>Fecha<input type=date id="day" required></label><label>Porcentaje de Juan<input type=number min=0 max=100 step=0.01 id="share" required></label><label>Nota opcional<input maxlength=150 id="note"></label></details>
+<label id="fx">Tipo de cambio · ARS por USD<input inputmode="decimal" list="rates" id="rate" placeholder="Sin convertir"><datalist id="rates"></datalist><small>Solo para este gasto y como sugerencia del mes. La demo usa 1.500 de ejemplo.</small></label><details id="extra"><summary id="terms"></summary><label>Fecha<input type=date id="day" required></label><label>Porcentaje de Juan<input type=number min=0 max=100 step=0.01 id="share" required></label><label>Nota opcional<input maxlength=150 id="note"></label></details>
 <button class=primary id="save" disabled>Guardar gasto</button></form></dialog>
 <script>
 const $=id=>document.getElementById(id)
 const today=new Date().toLocaleDateString('sv-SE'), current=today.slice(0,7)
-const persons=['Juan','Mailu'],categories=['Supermercado','Casa','Salidas','Transporte','Salud','Otros']
+const persons=['Juan','Mailu'],categories=['Mercado','Servicios','Comidas y restaurantes','Hogar','Transporte','Extras','Alquiler','Viajes','Regalos','Entretenimiento','El Horno','Expensas','Cochera']
 let unit='ARS',payer=0,category=-1,reviewing=false
-const rows=[['ARS',125000,1,0],['ARS',86000,0,1],['ARS',38000,1,2],['ARS',22000,0,3],['USD',35,0,5]].map(([currency,n,p,c])=>({currency,n:n*100,p,c,date:today,j:60}))
+const quotes=[{month:current,rate:1500}]
+const rows=[['ARS',125000,1,0],['ARS',86000,0,1],['ARS',38000,1,2],['ARS',22000,0,3],['USD',35,0,5]].map(([currency,n,p,c])=>({currency,n:n*100,p,c,date:today,j:60,rate:currency==="ARS"?1500:null}))
 const initial=rows.length
 function summarize(data,m,u){
  let total=0,balance=0,paid=[0,0],groups=new Map(),list=[]
  for(const r of data){
- if(r.currency!==u||!r.date.startsWith(m+'-'))continue
+ if(r.currency!==u||(m&&!r.date.startsWith(m+'-')))continue
+ if(r.settlement){balance+=(r.p===0?1:-1)*r.n*10000;list.push(r);continue}
  const share=r.for==='Juan'?100:r.for==='Mailu'?0:r.j??60
  balance+=(!r.p?r.n:0)*10000-r.n*Math.round(share*100)
  total+=r.n;paid[r.p]+=r.n;groups.set(r.c,(groups.get(r.c)||0)+r.n);list.push(r)
@@ -38,41 +41,87 @@ function parseAmount(raw){
  return n>0&&n<=1e11?n:0
 }
 function money(n){return unit+' '+(n/100).toLocaleString('es-AR',{minimumFractionDigits:n%100?2:0,maximumFractionDigits:2})}
+function consolidated(data,m){
+ let cents=0,missing=0
+ for(let r of data){
+ if(!r.date.startsWith(m+'-')||r.settlement)continue
+ if(r.currency==='USD')cents+=r.n
+ else if(r.rate>0)cents+=r.n/r.rate
+ else missing++
+ }
+ return {cents:Math.round(cents),missing}
+}
+function describe(b){return b===0?'Sin deuda':(b>0?'Mailu le debe a Juan ':'Juan le debe a Mailu ')+money(Math.abs(b))}
 function render(){
  let m=$('month').value||current;$('month').value=m
  let {total,balance,paid,groups,list}=summarize(rows,m,unit)
- let debt=balance===0?'Sin deuda del mes':(balance>0?'Mailu le debe a Juan ':'Juan le debe a Mailu ')+money(Math.abs(balance))
- for(let u of ['ars','usd'])$(u).setAttribute('aria-pressed',u.toUpperCase()===unit)
+ let outstanding=summarize(rows,null,unit).balance
+ let debt=describe(outstanding)
+ let converted=consolidated(rows,m)
+ let equivalent=converted.missing?'Conversión pendiente · '+converted.missing+' gastos sin TC':'Ambas monedas · USD '+(converted.cents/100).toLocaleString('es-AR',{minimumFractionDigits:2})+' en total'
+ let count=list.filter(r=>!r.settlement).length
+  for(let u of ['ars','usd'])$(u).setAttribute('aria-pressed',u.toUpperCase()===unit)
  let bars=groups.map(([c,n])=>'<div class=line><div class=row><b>'+categories[c]+'</b><span>'+money(n)+'</span></div><progress value="'+n+'" max="'+total+'"></progress><small>'+Math.round(n/total*100)+'% del total</small></div>').join('')||'Sin gastos en este período.'
  let people=paid.map((n,i)=>'<p>'+persons[i]+' pagó '+money(n)+'</p>').join('')
  $('home').hidden=reviewing;$('review').hidden=!reviewing
- $('home').innerHTML='<article><small>Gastos del mes · '+list.length+' movimientos</small><h1>'+money(total)+'</h1>'+debt+'<button id="add">＋ Agregar gasto</button></article><div class=grid><section><h2>Por categoría</h2>'+bars+'</section><section><h2>Movimientos</h2>'+list.map(r=>'<div class="row line"><div><b>'+categories[r.c]+'</b><br><small>'+r.date.slice(8)+'/'+r.date.slice(5,7)+' · '+persons[r.p]+' · '+r.j+'/'+(100-r.j)+'</small></div><b>'+money(r.n)+'</b></div>').join('')+'</section></div>'
+ $('home').innerHTML='<article><small>Gastos del mes · '+count+' gastos</small><h1>'+money(total)+'</h1><p>'+equivalent+'</p><small>Saldo acumulado · todos los meses</small><p>'+debt+'</p><button id="add">＋ Agregar gasto</button><button id="settle" style="background:#fff" '+(outstanding?'':'disabled')+'>Registrar pago de deuda</button></article><div class=grid><section><h2>Por categoría</h2>'+bars+'</section><section><h2>Movimientos</h2>'+list.map(r=>'<div class="row line"><div><b>'+(r.settlement?'Liquidación':categories[r.c])+'</b><br><small>'+r.date.slice(8)+'/'+r.date.slice(5,7)+' · '+persons[r.p]+' · '+(r.settlement?'a '+persons[1-r.p]:r.j+'/'+Number((100-r.j).toFixed(2))+(r.rate?' · TC '+r.rate:''))+'</small></div><b>'+money(r.n)+'</b></div>').join('')+'</section></div>'
  $('add').onclick=openEntry
- $('report').innerHTML=reviewing?'<section><h2>01 / Gastos · '+m+' · Demo</h2><h1>'+money(total)+'</h1>'+list.length+' movimientos</section><section><h2>02 / Distribución</h2>'+bars+'</section><section><h2>03 / Saldo del mes</h2>'+people+'<h2>'+debt+'</h2></section>':''
+ $('settle').onclick=()=>{
+ $('direction').textContent=persons[outstanding>0?1:0]+' → '+persons[outstanding>0?0:1]+' · '+unit
+ $('payment').value=(Math.abs(outstanding)/100).toFixed(2).replace('.',',')
+ $('payment').setCustomValidity('')
+ $('payDialog').showModal()
+ }
+ $('report').innerHTML=reviewing?'<section><h2>01 / Gastos · '+m+' · Demo</h2><h1>'+money(total)+'</h1>'+count+' gastos<p>'+equivalent+'</p></section><section><h2>02 / Distribución</h2>'+bars+'</section><section><h2>03 / Balance</h2>'+people+'<p>Variación del mes · '+describe(balance)+'</p><small>Saldo acumulado actual</small><h2>'+debt+'</h2></section>':''
  $('undo').hidden=rows.length===initial||reviewing
 }
 function chips(id,items,index,select){
  $(id).replaceChildren(...items.map((text,i)=>{let b=document.createElement('button');b.type='button';b.textContent=text;b.setAttribute('aria-pressed',i===index);b.onclick=()=>{select(i);chips(id,items,i,select)};return b}))
 }
 function terms(){let j=Number($('share').value);$('terms').textContent=($('day').value===today?'Hoy':$('day').value)+' · Juan '+j+'% / Mailu '+Number((100-j).toFixed(2))+'% · Editar'}
+function suggest(){
+ $('fx').hidden=$('unit').value!=='ARS'
+ let options=[...new Set(quotes.filter(q=>q.month===$('day').value.slice(0,7)).map(q=>q.rate).reverse())]
+ $('rates').replaceChildren(...options.map(v=>new Option(String(v),String(v))))
+ $('rate').value=options[0]??''
+ $('rate').setCustomValidity('')
+}
+$('rate').oninput=()=>$('rate').setCustomValidity('')
+$('unit').onchange=suggest
+$('payment').oninput=()=>$('payment').setCustomValidity('')
+$('cancelPay').onclick=()=>$('payDialog').close()
+$('payForm').onsubmit=e=>{
+ e.preventDefault()
+ let due=summarize(rows,null,unit).balance,n=parseAmount($('payment').value)
+ if(!n||n>Math.abs(due)){$('payment').setCustomValidity('Ingresá un importe positivo hasta '+money(Math.abs(due)));$('payment').reportValidity();return}
+ if(!$('payDialog').open)return
+ rows.push({settlement:true,p:due>0?1:0,currency:unit,date:today,n})
+ $('payDialog').close();$('month').value=current;render();$('status').textContent='Pago registrado · '+money(n)
+}
 function openEntry(){
- $('entry').reset();$('extra').open=false;$('unit').value=unit;$('day').value=today;$('share').value=60;terms()
+ $('entry').reset();$('extra').open=false;$('unit').value=unit;$('day').value=today;$('share').value=60;terms();suggest()
  category=-1;$('save').disabled=true
  chips('people',persons,payer,i=>payer=i);chips('cats',categories,category,i=>{category=i;$('save').disabled=false})
  $('editor').showModal()
 }
-$('share').oninput=$('day').oninput=terms
+$('share').oninput=terms;$('day').onchange=()=>{terms();suggest()}
 $('entry').addEventListener('invalid',e=>{if($('extra').contains(e.target))$('extra').open=true},true)
 $('amount').oninput=()=>$('amount').setCustomValidity('')
 $('entry').onsubmit=e=>{
  e.preventDefault();let n=parseAmount($('amount').value)
  if(!n){$('amount').setCustomValidity('Ingresá un monto positivo, por ejemplo 1.250,50');$('amount').reportValidity();return}
  if(category<0||!$('editor').open)return
- unit=$('unit').value;let date=$('day').value;$('month').value=date.slice(0,7)
- rows.push({currency:unit,n,p:payer,c:category,date,j:Number($('share').value),note:$('note').value})
+ let rate=null,date=$('day').value
+ if($('unit').value==='ARS'&&$('rate').value.trim()){
+ rate=parseAmount($('rate').value)/100
+ if(!rate){$('rate').setCustomValidity('Usá una cotización positiva, por ejemplo 1.500,25');$('rate').reportValidity();return}
+ quotes.push({month:date.slice(0,7),rate})
+ }
+ unit=$('unit').value;$('month').value=date.slice(0,7)
+ rows.push({currency:unit,rate,n,p:payer,c:category,date,j:Number($('share').value),note:$('note').value})
  $('editor').close();render();$('status').textContent='Gasto de prueba guardado · '+money(n)
 }
-$('undo').onclick=()=>{if(rows.length>initial)rows.pop();render();$('status').textContent='Último gasto deshecho'}
+$('undo').onclick=()=>{if(rows.length>initial)rows.pop();render();$('status').textContent='Último movimiento deshecho'}
 $('month').value=current;$('month').onchange=refresh
 function refresh(){$('status').textContent='';render()}
 $('ars').onclick=()=>{unit='ARS';refresh()};$('usd').onclick=()=>{unit='USD';refresh()}
